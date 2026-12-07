@@ -12,7 +12,8 @@
 
 환경변수:
 - DISCORD_WEBHOOK_URL: 경보 수신 webhook
-- WATCHDOG_STALE_HOURS: 경보 임계(시간). 기본 3.
+- WATCHDOG_STALE_HOURS: 경보 임계(시간). 기본 14 — 하루 2회 수집(약 12h 간격)보다
+  길게 두어야 진짜 중단만 잡는다.
 """
 
 from __future__ import annotations
@@ -34,7 +35,7 @@ def main() -> None:
         from src.notifier.discord import DiscordAlert, send_alert
         from src.storage.database import query_all
 
-        stale_hours = float(os.getenv("WATCHDOG_STALE_HOURS", "3"))
+        stale_hours = float(os.getenv("WATCHDOG_STALE_HOURS", "14"))
         rows = query_all()
         if not rows:
             print("watchdog: 데이터 없음 — 점검 스킵")
