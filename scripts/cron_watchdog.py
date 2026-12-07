@@ -28,6 +28,9 @@ if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
 KST = timezone(timedelta(hours=9))
+# 하루 2회(05:5x·17:1x KST) 수집 주기 = 정상 상태에서도 마지막 수집과의 간격이
+# 약 12시간까지 벌어진다. 임계가 그보다 짧으면 정상인데도 매번 경보가 나간다.
+MIN_STALE_HOURS = 14.0
 
 
 def main() -> None:
@@ -35,7 +38,10 @@ def main() -> None:
         from src.notifier.discord import DiscordAlert, send_alert
         from src.storage.database import query_all
 
-        stale_hours = float(os.getenv("WATCHDOG_STALE_HOURS", "14"))
+        # env 값이 수집 주기보다 짧으면(예: 옛 3h) 정상 상태에서도 경보가 나가므로
+        # 하한을 둔다. 워크플로 파일 권한이 없어 env를 못 고치는 동안의 안전장치이기도 하다.
+        stale_hours = max(float(os.getenv("WATCHDOG_STALE_HOURS", str(MIN_STALE_HOURS))),
+                          MIN_STALE_HOURS)
         rows = query_all()
         if not rows:
             print("watchdog: 데이터 없음 — 점검 스킵")
